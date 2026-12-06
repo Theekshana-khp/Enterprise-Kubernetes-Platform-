@@ -1,0 +1,61 @@
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: orbit_db
+      POSTGRES_USER: orbit_user
+      POSTGRES_PASSWORD: orbit_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - orbit_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orbit_user -d orbit_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://orbit_user:orbit_password@db:5432/orbit_db
+      SECRET_KEY: ${SECRET_KEY:-replace_with_a_secure_secret}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      FRONTEND_URL: http://localhost:5173
+
+      # Fail at Compose startup when OAuth is not configured instead of
+      # starting a backend whose connect endpoint can only return 503.
+      GITHUB_APP_ID: 6062397
+      GITHUB_CLIENT_ID:  Iv23liOhov6eEH5L9Wpm
+      GITHUB_CLIENT_SECRET: 679288df3f2222e38adfb934402b90744b25972c
+      GITHUB_PRIVATE_KEY_PATH: /run/secrets/orbit-github-app-private-key.pem
+      GITHUB_CALLBACK_URL: http://localhost:8000/api/github/callback
+
+    volumes:
+      - ./backend/secrets/orbit-github-app-private-key.pem:/run/secrets/orbit-github-app-private-key.pem:ro
+
+    ports:
+      - "8000:8000"
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:8000
+    restart: unless-stopped
+    environment:
+      VITE_API_BASE_URL: http://localhost:8000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  orbit_postgres_data:

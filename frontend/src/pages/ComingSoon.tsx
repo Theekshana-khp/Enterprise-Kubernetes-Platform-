@@ -1,0 +1,1 @@
+export default function ComingSoon({title}:{title:string}){return <><div className="page-heading"><div><p className="eyebrow">ORBIT PLATFORM</p><h1>{title}</h1></div></div><section className="panel empty-state large"><b>Coming Soon</b><p>This feature is planned for a future milestone.</p></section></>}
