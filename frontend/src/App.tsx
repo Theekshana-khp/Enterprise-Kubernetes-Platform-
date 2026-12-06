@@ -8,6 +8,7 @@ import Projects from './pages/Projects'
 import Settings from './pages/Settings'
 import PlatformPage from './pages/PlatformPage'
 import Repositories from './pages/Repositories'
+import RepositoryDetails from './pages/RepositoryDetails'
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth()
@@ -27,6 +28,7 @@ export default function App() {
     <Route path="/dashboard" element={<Protected><Overview /></Protected>} />
     <Route path="/projects" element={<Protected><Projects /></Protected>} />
     <Route path="/repositories" element={<Protected><Repositories /></Protected>} />
+    <Route path="/repositories/:repositoryId" element={<Protected><RepositoryDetails /></Protected>} />
     <Route path="/settings" element={<Protected><Settings /></Protected>} />
     {pages.map(([path, title]) => <Route key={path} path={`/${path}`} element={<Protected><PlatformPage title={title} /></Protected>} />)}
     <Route path="*" element={<Navigate to="/dashboard" replace />} />

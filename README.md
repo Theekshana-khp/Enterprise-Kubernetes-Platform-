@@ -14,8 +14,6 @@ Included:
 - Docker Compose for local development
 
 Not included in this milestone:
-- GitHub integration
-- Repository analysis
 - Docker image building for user projects
 - AWS EKS provisioning or management
 - Argo CD management
@@ -150,6 +148,18 @@ The repository flow is available at `/repositories` and uses these endpoints:
 - `GET /api/github/repositories/{owner}/{repo}/branches` — list branches and commit SHAs.
 - `POST /api/github/repositories/connect` — persist a verified repository, branch, and optional ORBIT project association.
 - `DELETE /api/github/disconnect` — revoke the ORBIT-side connection and remove saved repository links.
+
+Repository analysis is available for connected repositories at `/repositories/{repositoryId}`. Analysis uses the selected branch and keeps a history of runs:
+
+- `POST /api/repositories/{repositoryId}/analyze` — start an asynchronous analysis.
+- `GET /api/repositories/{repositoryId}/analysis` — return the latest analysis and detected services.
+- `GET /api/repositories/{repositoryId}/analyses` — return analysis history.
+- `GET /api/repositories/{repositoryId}/services` — return services from the latest completed analysis.
+- `GET /api/repositories/{repositoryId}/branches` — return cached/synchronized branch records.
+- `PATCH /api/repositories/{repositoryId}/branch` — select a branch for future analysis.
+- `GET /api/repositories/{repositoryId}/details` — return repository metadata and latest analysis.
+
+The analyzer uses bounded Git Trees and Contents API requests (at most 10,000 tree entries and 80 small configuration files per run). It detects languages from manifests and source extensions, frameworks from declared dependencies, and stores evidence with each detected service. Analysis runs in the backend process using FastAPI background tasks; a production deployment should move the worker to a durable queue when one is introduced.
 
 Apply the database migration with `alembic upgrade head`; Docker Compose applies it automatically on backend startup.
 
