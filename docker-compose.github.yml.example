@@ -1,0 +1,4 @@
+services:
+  backend:
+    volumes:
+      - ./backend/secrets/orbit-github-app-private-key.pem:/run/secrets/orbit-github-app-private-key.pem:ro

@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
@@ -7,6 +7,7 @@ from app.api.dashboard import router as dashboard_router
 from app.api.projects import router as projects_router
 from app.api.github import router as github_router
 from app.api.repositories import router as repository_analysis_router
+from app.api.dockerfiles import router as dockerfile_router
 from app.core.config import settings
 from app.database.connection import engine
 
@@ -25,6 +26,7 @@ app.include_router(dashboard_router, prefix="/api")
 app.include_router(projects_router, prefix="/api")
 app.include_router(github_router, prefix="/api")
 app.include_router(repository_analysis_router, prefix="/api")
+app.include_router(dockerfile_router, prefix="/api")
 
 
 @app.get("/api/health")
@@ -34,4 +36,4 @@ def health():
             connection.execute(text("SELECT 1"))
         return {"status": "UP", "database": "CONNECTED"}
     except Exception as exc:
-        return {"status": "UP", "database": "DISCONNECTED", "error": str(exc)}
+        raise HTTPException(status_code=503, detail="Database is not ready") from exc

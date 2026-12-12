@@ -94,3 +94,29 @@ export type RepositoryDetails = {
   repository: GitHubRepository & { connection_id: number; connected_at: string | null }
   latest_analysis: RepositoryAnalysis | null
 }
+
+export type DockerfileConfiguration = {
+  id: number
+  repository_connection_id: number
+  repository_analysis_id: number | null
+  repository_service_id: number | null
+  dockerfile_path: string
+  dockerfile_name: string
+  build_context_path: string
+  service_name: string
+  branch_name: string
+  source_type: 'EXISTING' | 'GENERATED' | 'IMPROVED' | 'EDITED'
+  status: string
+  version: number
+  dockerfile_content: string
+  file_size_bytes: number
+  repository_blob_sha: string | null
+  repository_commit_sha: string | null
+  is_orbit_managed: boolean
+  is_selected: boolean
+  validation_status: 'NOT_VALIDATED' | 'PASSED' | 'WARNING' | 'FAILED'
+  validation_result: { status?: string; errors?: string[]; warnings?: string[]; info?: string[]; build_performed?: boolean; docker_cli_available?: boolean }
+  validation_at: string | null
+  created_at: string
+  updated_at: string
+}

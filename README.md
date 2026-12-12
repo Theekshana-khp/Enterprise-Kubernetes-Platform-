@@ -21,7 +21,7 @@ Not included in this milestone:
 ## Application URLs
 
 - Frontend: http://localhost:5173
-- Backend: http://localhost:8000
+- Backend: http://localhost:8000 (API requests from the frontend are proxied through the frontend origin)
 - Swagger: http://localhost:8000/docs
 - Health: http://localhost:8000/api/health
 - PostgreSQL: localhost:5432
@@ -139,6 +139,8 @@ GITHUB_CALLBACK_URL=http://localhost:8000/api/github/callback
 
 Set the GitHub App callback URL to the same `GITHUB_CALLBACK_URL`, install the App on the desired account or organization, and make the private key available only to the backend. With Docker Compose, mount the key into the backend container at `/run/secrets/orbit-github-app-private-key.pem` using a local Compose override; do not commit it.
 
+For Compose, put the GitHub App values in the ignored root `.env`, place the key at `backend/secrets/orbit-github-app-private-key.pem`, copy `docker-compose.github.yml.example` to the ignored `docker-compose.github.yml`, then start with `docker compose -f docker-compose.yml -f docker-compose.github.yml up --build`.
+
 The repository flow is available at `/repositories` and uses these endpoints:
 
 - `GET /api/github/connect` — create a short-lived OAuth state and authorization URL.
@@ -160,6 +162,29 @@ Repository analysis is available for connected repositories at `/repositories/{r
 - `GET /api/repositories/{repositoryId}/details` — return repository metadata and latest analysis.
 
 The analyzer uses bounded Git Trees and Contents API requests (at most 10,000 tree entries and 80 small configuration files per run). It detects languages from manifests and source extensions, frameworks from declared dependencies, and stores evidence with each detected service. Analysis runs in the backend process using FastAPI background tasks; a production deployment should move the worker to a durable queue when one is introduced.
+
+## Dockerfile management
+
+Open a connected repository's details and choose **Manage Dockerfiles**. ORBIT scans the selected GitHub branch, stores existing Dockerfile snapshots, and keeps generated or edited drafts as separate database versions. Generated and edited versions are never committed to GitHub automatically.
+
+The API supports scanning, retrieval, generation, editing, static validation, approval, selection, version history, and retrieval of build eligible selections under `/api/repositories/{repository_id}/dockerfiles`. Only approved, validated and selected versions are returned by `/selected`. Dockerfile validation is static and does not execute repository code or claim that a Docker build will succeed.
+
+Typical authenticated requests:
+
+```text
+POST /api/repositories/123/dockerfiles/scan
+GET  /api/repositories/123/dockerfiles
+POST /api/repositories/123/dockerfiles/generate  {"service_id": 7}
+POST /api/repositories/123/dockerfiles/45/validate
+POST /api/repositories/123/dockerfiles/45/approve  {"acknowledge_warnings": true}
+POST /api/repositories/123/dockerfiles/45/select   {"acknowledge_warnings": true}
+GET  /api/repositories/123/dockerfiles/selected
+GET  /api/repositories/123/dockerfiles/45/versions
+```
+
+Rule based templates use completed repository analysis plus manifests and entry point files for Python, Node.js/React, Go, and Java/Maven or Gradle applications. If a production startup command cannot be inferred safely, generation asks for one. This checkout has no AI provider integration configured, so **Improve existing** returns a clear unavailable response while preserving the original Dockerfile. Configure an AI provider integration before enabling AI assisted improvements.
+
+The Dockerfile Management schema is applied automatically by Alembic when the backend starts. For manual migration, run `cd backend && alembic upgrade head`.
 
 Apply the database migration with `alembic upgrade head`; Docker Compose applies it automatically on backend startup.
 
