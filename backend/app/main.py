@@ -8,6 +8,7 @@ from app.api.projects import router as projects_router
 from app.api.github import router as github_router
 from app.api.repositories import router as repository_analysis_router
 from app.api.dockerfiles import router as dockerfile_router
+from app.api.builds import router as builds_router
 from app.core.config import settings
 from app.database.connection import engine
 
@@ -27,6 +28,7 @@ app.include_router(projects_router, prefix="/api")
 app.include_router(github_router, prefix="/api")
 app.include_router(repository_analysis_router, prefix="/api")
 app.include_router(dockerfile_router, prefix="/api")
+app.include_router(builds_router, prefix="/api")
 
 
 @app.get("/api/health")

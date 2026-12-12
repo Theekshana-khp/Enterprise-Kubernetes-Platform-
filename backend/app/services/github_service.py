@@ -145,6 +145,31 @@ def repository_file(connection: GitHubConnection, owner: str, repo: str, path: s
         return None
 
 
+def repository_archive(connection: GitHubConnection, owner: str, repo: str, ref: str, *, max_bytes: int = 100 * 1024 * 1024) -> bytes:
+    """Download a bounded source archive for a Docker build context."""
+    token = installation_token(connection)
+    path = f"/repos/{quote(owner, safe='')}/{quote(repo, safe='')}/zipball/{quote(ref, safe='')}"
+    headers = {"Accept": "application/vnd.github+json", "Authorization": f"Bearer {token}", "X-GitHub-Api-Version": settings.github_api_version}
+    try:
+        with httpx.stream("GET", f"{GITHUB_API}{path}", headers=headers, timeout=60, follow_redirects=True) as response:
+            if response.status_code >= 400:
+                if response.status_code == 401:
+                    raise HTTPException(status_code=401, detail="GitHub authorization has expired or been revoked")
+                if response.status_code == 403 and response.headers.get("x-ratelimit-remaining") == "0":
+                    raise HTTPException(status_code=429, detail="GitHub API rate limit reached; try again later")
+                raise HTTPException(status_code=502, detail="GitHub repository source archive could not be downloaded")
+            chunks: list[bytes] = []
+            total = 0
+            for chunk in response.iter_bytes():
+                total += len(chunk)
+                if total > max_bytes:
+                    raise HTTPException(status_code=413, detail="Repository archive exceeds the 100 MB build context limit")
+                chunks.append(chunk)
+            return b"".join(chunks)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail="GitHub could not be reached to retrieve build sources") from exc
+
+
 def serialize_repository(repo: dict[str, Any]) -> dict[str, Any]:
     owner = repo.get("owner") or {}
     return {"id": repo["id"], "name": repo["name"], "full_name": repo["full_name"], "owner": owner.get("login", repo["full_name"].split("/", 1)[0]), "description": repo.get("description"), "language": repo.get("language"), "private": repo.get("private", False), "default_branch": repo.get("default_branch", "main"), "clone_url": repo.get("clone_url"), "html_url": repo.get("html_url"), "updated_at": repo.get("updated_at")}

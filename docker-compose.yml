@@ -36,6 +36,7 @@ services:
 
     volumes:
       - ./backend/secrets/orbit-github-app-private-key.pem:/run/secrets/orbit-github-app-private-key.pem:ro
+      - /var/run/docker.sock:/var/run/docker.sock
 
     ports:
       - "8000:8000"

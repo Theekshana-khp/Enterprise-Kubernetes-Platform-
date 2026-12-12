@@ -90,6 +90,7 @@ def scan_dockerfiles(repository_id: int, db: Session = Depends(get_db), current_
                     current.validation_result = {}
                     current.validation_at = None
                     current.is_selected = False
+                    current.selected_at = None
                 current.repository_commit_sha = branch.last_commit_sha
             if current.status == "STALE":
                 current.status = "DETECTED"
@@ -97,11 +98,13 @@ def scan_dockerfiles(repository_id: int, db: Session = Depends(get_db), current_
                 current.validation_result = {}
                 current.validation_at = None
                 current.is_selected = False
+                current.selected_at = None
             continue
         for old_version in existing:
             if old_version.dockerfile_path == path and old_version.status == "APPROVED":
                 old_version.status = "STALE"
                 old_version.is_selected = False
+            old_version.selected_at = None
         _new_version(db, repository, current_user, path=path, name=PurePosixPath(path).name, service_name=service_name, context_path=context_path, analysis=analysis, service=service, content=content, source="EXISTING", status_name="DETECTED", blob_sha=item.get("sha"))
     for item in existing:
         if item.source_type == "EXISTING" and item.dockerfile_path not in detected_paths and item.status not in {"STALE", "FAILED"}:
@@ -201,6 +204,7 @@ def validate(repository_id: int, dockerfile_id: int, db: Session = Depends(get_d
         if live_file is None or item.repository_blob_sha and live_file.get("sha") != item.repository_blob_sha:
             item.status = "STALE"
             item.is_selected = False
+            item.selected_at = None
             db.commit()
             raise HTTPException(status_code=409, detail="The repository Dockerfile changed since this version was detected. Rescan the selected branch before validating.")
     result = validate_dockerfile(item.dockerfile_content, _file_index(tree), item.build_context_path)
@@ -229,10 +233,16 @@ def select_dockerfile(repository_id: int, dockerfile_id: int, payload: Dockerfil
     repository = get_repository(db, current_user, repository_id)
     item = _config(db, repository, dockerfile_id)
     _ensure_approvable(db, repository, item, payload.acknowledge_warnings)
-    db.query(DockerfileConfiguration).filter(DockerfileConfiguration.repository_connection_id == repository.id, DockerfileConfiguration.repository_service_id == item.repository_service_id, DockerfileConfiguration.branch_name == item.branch_name).update({DockerfileConfiguration.is_selected: False}, synchronize_session=False)
-    item.status = "APPROVED"
+    if item.status != "APPROVED":
+        raise HTTPException(status_code=409, detail="Approve this Dockerfile version before selecting it for the next build stage.")
+    db.query(DockerfileConfiguration).filter(DockerfileConfiguration.repository_connection_id == repository.id, DockerfileConfiguration.repository_service_id == item.repository_service_id, DockerfileConfiguration.branch_name == item.branch_name).update({DockerfileConfiguration.is_selected: False, DockerfileConfiguration.selected_at: None}, synchronize_session=False)
     item.is_selected = True
-    db.commit()
+    item.selected_at = datetime.now(timezone.utc)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Another Dockerfile was selected for this service. Refresh and try again.") from exc
     db.refresh(item)
     return item
 
@@ -255,6 +265,7 @@ def _ensure_approvable(db: Session, repository: ConnectedRepository, item: Docke
         if live_file is None or item.repository_blob_sha and live_file.get("sha") != item.repository_blob_sha:
             item.status = "STALE"
             item.is_selected = False
+            item.selected_at = None
             db.commit()
             raise HTTPException(status_code=409, detail="The repository Dockerfile changed after validation. Rescan and validate the current file before approval.")
 

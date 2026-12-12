@@ -96,10 +96,14 @@ def test_generate_edit_validate_approve_and_select(monkeypatch):
     assert 'CMD ["uvicorn", "main:app"' in generated.dockerfile_content
     validated = dockerfiles.validate(github_id, generated.id, db, owner)
     assert validated.validation_status == "PASSED"
+    with pytest.raises(HTTPException) as selection_error:
+        dockerfiles.select_dockerfile(github_id, generated.id, DockerfileSelectionRequest(), db, owner)
+    assert selection_error.value.status_code == 409
     approved = dockerfiles.approve(github_id, generated.id, DockerfileApproveRequest(), db, owner)
     assert approved.status == "APPROVED"
     selected = dockerfiles.select_dockerfile(github_id, generated.id, DockerfileSelectionRequest(), db, owner)
     assert selected.is_selected is True
+    assert selected.selected_at is not None
     assert dockerfiles.selected_dockerfiles(github_id, db, owner) == [selected]
 
     edited = dockerfiles.edit_dockerfile(github_id, generated.id, DockerfileEditRequest(content="FROM python:3.12-slim\nUSER 10001\nCMD [\"python\", \"main.py\"]\n"), db, owner)

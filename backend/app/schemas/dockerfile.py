@@ -40,6 +40,7 @@ class DockerfileResponse(BaseModel):
     repository_commit_sha: str | None
     is_orbit_managed: bool
     is_selected: bool
+    selected_at: datetime | None
     validation_status: str
     validation_result: dict
     validation_at: datetime | None

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
@@ -10,6 +10,7 @@ class DockerfileConfiguration(Base):
     __tablename__ = "dockerfile_configurations"
     __table_args__ = (
         Index("ix_dockerfile_repository_branch_path", "repository_connection_id", "branch_name", "dockerfile_path"),
+        Index("uq_dockerfile_selected_service", "repository_connection_id", "branch_name", "repository_service_id", unique=True, postgresql_where=text("is_selected = true AND repository_service_id IS NOT NULL"), sqlite_where=text("is_selected = 1 AND repository_service_id IS NOT NULL")),
         UniqueConstraint("repository_connection_id", "branch_name", "dockerfile_path", "version", name="uq_dockerfile_repository_branch_path_version"),
     )
 
@@ -32,6 +33,7 @@ class DockerfileConfiguration(Base):
     repository_commit_sha: Mapped[str | None] = mapped_column(String(64), nullable=True)
     is_orbit_managed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     is_selected: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    selected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     validation_status: Mapped[str] = mapped_column(String(20), nullable=False, default="NOT_VALIDATED")
     validation_result: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
     validation_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

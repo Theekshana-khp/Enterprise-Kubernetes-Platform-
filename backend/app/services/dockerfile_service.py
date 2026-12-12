@@ -164,9 +164,9 @@ def validate_dockerfile(content: str, tree_paths: set[str], build_context_path: 
     docker_cli_available = shutil.which("docker") is not None
     info = ["Static checks completed. Base image registry availability was not queried."]
     if docker_cli_available:
-        info.append("Docker CLI is installed, but build execution is disabled because an isolated, resource-limited builder is not configured.")
+        info.append("Docker CLI is installed. Static validation does not run a Docker build; use the Builds page to start one.")
     else:
-        info.append("Docker CLI is unavailable; an actual Docker build was not performed.")
+        info.append("Static validation completed without Docker. Use the Builds page to start an actual Docker build when the daemon is available.")
     info.append("Repository code is never executed by static validation.")
     instructions: list[tuple[int, str, str]] = []
     logical_lines: list[tuple[int, str]] = []

@@ -1,14 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { Activity, Bell, Boxes, ChevronDown, Code2, FileText, FolderKanban, GitBranch, Globe2, HelpCircle, LayoutDashboard, LogOut, Menu, Moon, Rocket, Search, Settings, ShieldAlert, Sun, X } from 'lucide-react'
+import { Activity, Bell, Boxes, ChevronDown, Code2, FileText, FolderKanban, GitBranch, Globe2, HelpCircle, LayoutDashboard, LogOut, Menu, Moon, Package, Rocket, Search, Settings, ShieldAlert, Sun, X } from 'lucide-react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
 type NavItem = readonly [string, string, LucideIcon]
 type NavGroup = { label: string; items: NavItem[] }
 const groups: NavGroup[] = [
-  { label: 'PLATFORM', items: [['Overview', '/dashboard', LayoutDashboard], ['Projects', '/projects', FolderKanban], ['Repositories', '/repositories', GitBranch], ['Pipelines', '/pipelines', Code2], ['Deployments', '/deployments', Rocket]] },
-  { label: 'INFRASTRUCTURE', items: [['Kubernetes', '/kubernetes', Boxes]] },
+  { label: 'PLATFORM', items: [['Overview', '/dashboard', LayoutDashboard], ['Projects', '/projects', FolderKanban], ['Repositories', '/repositories', GitBranch], ['Pipelines', '/pipelines', Code2], ['Builds', '/builds', Package], ['Deployments', '/deployments', Rocket], ['Kubernetes', '/kubernetes', Boxes]] },
   { label: 'OBSERVABILITY', items: [['Monitoring', '/monitoring', Activity], ['Logs', '/logs', FileText], ['Incidents', '/incidents', ShieldAlert]] },
   { label: 'MANAGEMENT', items: [['Settings', '/settings', Settings]] },
 ]

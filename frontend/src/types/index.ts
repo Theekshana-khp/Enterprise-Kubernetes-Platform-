@@ -114,6 +114,7 @@ export type DockerfileConfiguration = {
   repository_commit_sha: string | null
   is_orbit_managed: boolean
   is_selected: boolean
+  selected_at: string | null
   validation_status: 'NOT_VALIDATED' | 'PASSED' | 'WARNING' | 'FAILED'
   validation_result: { status?: string; errors?: string[]; warnings?: string[]; info?: string[]; build_performed?: boolean; docker_cli_available?: boolean }
   validation_at: string | null
